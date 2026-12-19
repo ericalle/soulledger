@@ -8,9 +8,10 @@ WoW Forever only (interface 16001).
 
 ## What it does
 
-- **Names every shard.** Hover a Soul Shard and the tooltip says "Soul of Defias Pillager", with the kind of
-  kill, the zone and the date. Player kills show class and level.
-- **Colors them.** The tooltip line, the chat line and a border on the bag icon all use the same color.
+- **Names every shard.** Hover a Soul Shard and its name in the tooltip reads "Soul of Defias Pillager" in the
+  color of its category, with the kind of kill, the zone and the date underneath. Player kills show class and
+  level. This is the tooltip only: bag search and chat links still see a Soul Shard.
+- **Colors them.** The name in the tooltip, the chat line and a border on the bag icon all use the same color.
   Borders show in the default bags and in Bagnon.
 - **Follows the shard.** Moving a shard, banking it or logging out does not lose the soul.
 - **Keepers.** Mark a shard you want to hold on to. It gets a star, and you get a loud warning if it is spent.
@@ -65,6 +66,7 @@ You should end up with `Interface\AddOns\SoulLedger\SoulLedger.toc`.
 | `/shards used [n]` | The last souls you spent |
 | `/shards keep [n]` | Mark the shard under your mouse (or number n from the list) as a keeper, or unmark it |
 | `/shards icons on\|off` | Colored borders on shard icons |
+| `/shards title on\|off` | Rename named shards to "Soul of ..." in their tooltip |
 | `/shards announce on\|off` | Chat lines when a soul is captured or spent |
 | `/shards whisper on\|off` | The hidden whisper that names dungeon souls |
 | `/shards stats` | Souls captured and spent |

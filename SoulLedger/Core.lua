@@ -1,5 +1,5 @@
 local ADDON_NAME, ns = ...
-ns.VERSION = "0.1.0"
+ns.VERSION = "0.1.1"
 
 -- SoulLedger: remembers whose soul is in each Soul Shard.
 --
@@ -216,7 +216,19 @@ local function ReadUnit(unit)
         if lvl then info.lvl = lvl > 0 and lvl or -1 end -- -1 is the skull
         local band = Band(unit, 1, 1000)
         info.tier = band == "skull" and "skull" or band == "low" and "low" or nil
-        info.class = Str((Safe(UnitClass, unit)))
+        -- The class name, by whichever route the client allows: the localized name, the class token
+        -- turned into a name, or what the game knows about the player's GUID
+        local className, classToken = Safe(UnitClass, unit)
+        className, classToken = Str(className), Str(classToken)
+        if not className and classToken then
+            className = (LOCALIZED_CLASS_NAMES_MALE and Str(LOCALIZED_CLASS_NAMES_MALE[classToken]))
+                or (classToken:sub(1, 1) .. classToken:sub(2):lower())
+        end
+        if not className then
+            local guid = Str(Safe(UnitGUID, unit))
+            if guid then className = Str((Safe(GetPlayerInfoByGUID, guid))) end
+        end
+        info.class = className
     else
         info.cls = Str(Safe(UnitClassification, unit))
         local band = Band(unit, LOW_AT, HIGH_AT)
@@ -276,7 +288,9 @@ local function OpenCapture(kind, info)
     local cap = { info = info, kind = kind, start = Now(), running = kind == "drain", shards = {}, epoch = targetEpoch }
     if kind == "burn" then cap.expires = Now() + BURN_WINDOW end
     captures[#captures + 1] = cap
-    Debug("cast on " .. tostring(info and (info.n or (info.hidden and "<hidden>"))) .. " (" .. kind .. ")")
+    Debug("cast on " .. tostring(info and (info.n or (info.hidden and "<hidden>"))) .. " (" .. kind .. ")"
+        .. (info and info.pvp and (", player, level " .. tostring(info.lvl) .. ", class " .. tostring(info.class)) or "")
+        .. (info and info.cls and (", " .. info.cls) or ""))
     return cap
 end
 
@@ -764,11 +778,23 @@ local function AddToTooltip(tooltip, data)
         lastHover = guid
         local rec = db.shards[guid]
         local c = ns.Cat(rec)
+        -- A shard with a name on record is renamed in its own tooltip: "Soul Shard" becomes "Soul of X"
+        -- in the category color. Only the tooltip changes; the item is still a Soul Shard everywhere else.
+        local titled = false
+        if db.title and rec and rec.n and not rec.before then
+            local name = tooltip.GetName and tooltip:GetName()
+            local line = tooltip.TextLeft1 or (name and _G[name .. "TextLeft1"])
+            if line and line.SetText and line.SetTextColor then
+                line:SetText(ns.Title(rec))
+                line:SetTextColor(c.r, c.g, c.b)
+                titled = true
+            end
+        end
         tooltip:AddLine(" ")
         if not rec or rec.before then
             tooltip:AddLine(ns.Title(rec), 0.6, 0.6, 0.6)
         else
-            tooltip:AddLine(ns.Title(rec), c.r, c.g, c.b)
+            if not titled then tooltip:AddLine(ns.Title(rec), c.r, c.g, c.b) end
             local detail = ns.Detail(rec)
             if detail ~= "" then tooltip:AddLine(detail, 0.8, 0.8, 0.8) end
         end
@@ -842,6 +868,7 @@ local SWITCHES = {
     announce = "Chat lines for captured and spent souls are ",
     icons = "Colored borders on shard icons are ",
     whisper = "Asking for hidden names by a whisper to yourself is ",
+    title = "Renaming named shards to \"Soul of ...\" in their tooltip is ",
 }
 
 local function Slash(msg)
@@ -874,7 +901,8 @@ local function Slash(msg)
         Print("Debug lines are " .. (debugOn and "on" or "off") .. ".")
     else
         Print("/shards (the ledger window), /shards list, /shards used [n], /shards keep [n], /shards icons [on|off], "
-            .. "/shards announce [on|off], /shards whisper [on|off], /shards stats, /shards status, /shards debug")
+            .. "/shards title [on|off], /shards announce [on|off], /shards whisper [on|off], /shards stats, "
+            .. "/shards status, /shards debug")
     end
 end
 ns.Slash = Slash
@@ -960,6 +988,7 @@ On("ADDON_LOADED", function(name)
     if db.announce == nil then db.announce = true end
     if db.icons == nil then db.icons = true end
     if db.whisper == nil then db.whisper = true end
+    if db.title == nil then db.title = true end
     Upgrade()
 
     SLASH_SOULLEDGER1, SLASH_SOULLEDGER2 = "/shards", "/soulledger"

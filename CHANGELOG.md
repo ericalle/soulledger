@@ -1,5 +1,13 @@
 # SoulLedger changelog
 
+## 0.1.1
+- A shard with a name on record is renamed in its tooltip: "Soul Shard" becomes "Soul of X" in the color of
+  its category, and the extra line that repeated the name is gone. Shards without a name keep the stock title.
+  `/shards title off` puts the stock name back. Only the tooltip changes; the item itself is still a Soul Shard
+  for bag search and chat links.
+- Player souls could show "Level 60 player" with no class. The class is now read three ways (its name, its
+  class token, the player's GUID) and `/shards debug` prints what was read at each cast.
+
 ## 0.1.0
 First release.
 - Every Soul Shard remembers whose soul it holds. The target is read when Drain Soul or Shadowburn is cast,

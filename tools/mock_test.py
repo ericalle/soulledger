@@ -53,7 +53,8 @@ function UnitName(u) local x = units[u]; if not x then return nil end if x.hidde
 function UnitGUID(u) local x = units[u]; if not x then return nil end if x.hidden then return SECRET end return x.guid end
 function UnitLevel(u) return units[u] and units[u].level end
 function UnitIsPlayer(u) return units[u] and units[u].player or false end
-function UnitClass(u) return units[u] and units[u].class end
+function UnitClass(u) return units[u] and units[u].class, units[u] and units[u].token end
+LOCALIZED_CLASS_NAMES_MALE = { WARLOCK = "Warlock" }
 function UnitClassification(u) return units[u] and (units[u].cls or "normal") end
 function UnitCreatureType(u) local x = units[u]; if not x then return nil end if x.hidden then return SECRET end return x.ctype or "Humanoid" end
 function UnitIsUnit(a, b) return units[a] ~= nil and units[a] == units[b] end
@@ -120,9 +121,13 @@ end
 function Fire(event, ...) for _, f in ipairs(frames) do if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end end end
 function Tip(guid, id)
   local lines = {}
-  local tip = { AddLine = function(self, text) lines[#lines+1] = text end, Show = function() end }
+  local title = { text = "Soul Shard" }
+  function title:SetText(t) self.text = t end
+  function title:SetTextColor(r, g, b) self.color = { r, g, b } end
+  local tip = { TextLeft1 = title, AddLine = function(self, text) lines[#lines+1] = text end, Show = function() end }
   tipHook(tip, { id = id or 6265, guid = guid })
-  return table.concat(lines, " | ")
+  tipTitle, tipTitleColor = title.text, title.color
+  return title.text .. " || " .. table.concat(lines, " | ")
 end
 '''
 
@@ -175,6 +180,11 @@ c.target("Defias Pillager", level=14); c.drain(); c.advance(4); c.stop(); c.adva
 t = c.tip("Item-1-0-A")
 ok(c, c.rec("Item-1-0-A").cat == "normal" and "Soul of Defias Pillager" in t and "Level" not in t and "Westfall" in t, "normal mob: " + t)
 ok(c, c.said("|cffffffffDefias Pillager|r"), "capture line uses the category color (white for a regular mob)")
+ok(c, t.startswith("Soul of Defias Pillager || ") and t.count("Soul of Defias Pillager") == 1 and c.G.tipTitleColor[1] == 1.0,
+   "the tooltip title becomes the soul's name, once: " + t)
+c.ns.Slash("title off"); t = c.tip("Item-1-0-A")
+ok(c, t.startswith("Soul Shard || ") and "Soul of Defias Pillager" in t, "title off keeps the stock name and our line: " + t)
+c.ns.Slash("title on")
 
 # a shard on a damage tick while the target lives, then a second at the kill: both the same soul
 c.advance(20); c.target("Riverpaw Gnoll", level=15); c.drain(); c.advance(3.2); c.put(0, 3, "Item-1-0-T1")
@@ -202,6 +212,11 @@ t = c.tip("Item-1-0-P")
 ok(c, c.ns.CatKey(c.rec("Item-1-0-P")) == "pvp" and "Soul of Forgot Shards" in t and "Level 60 Mage" in t and "below" not in t, "player kill: " + t)
 c.advance(20); c.target("Tim", level=10, player=True); c.drain(); c.advance(3); c.stop(); c.put(2, 7, "Item-1-0-PL")
 ok(c, c.ns.CatKey(c.rec("Item-1-0-PL")) == "pvplow" and "below your level" in c.tip("Item-1-0-PL"), "player below your level: " + c.tip("Item-1-0-PL"))
+ok(c, "Level 10 player" in c.tip("Item-1-0-PL"), "no class readable at all falls back to 'player'")
+c.advance(20); c.target("Vex", level=14, player=True, token="WARLOCK"); c.drain(); c.advance(3); c.stop(); c.put(2, 10, "Item-1-0-PT")
+ok(c, "Level 14 Warlock" in c.tip("Item-1-0-PT"), "class taken from the class token when the name is missing: " + c.tip("Item-1-0-PT"))
+c.advance(20); c.target("Rin", level=14, player=True, token="DEATHKNIGHT"); c.drain(); c.advance(3); c.stop(); c.put(2, 11, "Item-1-0-PU")
+ok(c, "Level 14 Deathknight" in c.tip("Item-1-0-PU"), "unknown token is still shown: " + c.tip("Item-1-0-PU"))
 c.advance(20); c.target("Skullface", level=-1, player=True); c.drain(); c.advance(3); c.stop(); c.put(2, 8, "Item-1-0-PS")
 ok(c, c.ns.CatKey(c.rec("Item-1-0-PS")) == "pvpskull" and "Level ??" in c.tip("Item-1-0-PS"), "skull-level player: " + c.tip("Item-1-0-PS"))
 
@@ -235,7 +250,8 @@ ok(c, c.rec("Item-1-0-DR").cat == "rare" and "Rare elite, The Deadmines" in c.ti
 # whisper turned off: the meter names a pull with one kind of enemy, lists the kinds otherwise
 c.ns.Slash("whisper off"); c.advance(20)
 c.target("Goblin Woodcarver", level=18, cls="elite", hidden=True); c.drain(); c.advance(3); c.stop(); c.put(1, 3, "Item-1-0-D3")
-ok(c, c.rec("Item-1-0-D3").n is None and "Soul of a dungeon creature" in c.tip("Item-1-0-D3"), "unnamed until the fight ends")
+t = c.tip("Item-1-0-D3")
+ok(c, c.rec("Item-1-0-D3").n is None and t.startswith("Soul Shard || ") and "Soul of a dungeon creature" in t, "unnamed keeps the stock title: " + t)
 c.lua.execute("combat = false; meter = { { name = 'Goblin Woodcarver' } }"); c.fire("PLAYER_REGEN_ENABLED"); c.advance(2)
 ok(c, "Soul of Goblin Woodcarver" in c.tip("Item-1-0-D3"), "meter names a single kind: " + c.tip("Item-1-0-D3"))
 c.lua.execute("combat = true"); c.fire("PLAYER_REGEN_DISABLED")
@@ -299,7 +315,7 @@ ok(c, "Soul of Defias Pillager" in t and "returned by your demon" in t, "returne
 # counts
 st = c.G.SoulLedgerDB.stats
 ok(c, st.cat.normal == 4 and st.cat.high == 3 and st.cat.low == 1 and st.cat.elite == 1 and st.cat.rare == 2 and st.cat.trash == 3
-   and st.cat.pvp == 1 and st.cat.pvplow == 1 and st.cat.pvpskull == 1 and st.cat.boss == 1 and st.cat.raidboss == 1
+   and st.cat.pvp == 3 and st.cat.pvplow == 1 and st.cat.pvpskull == 1 and st.cat.boss == 1 and st.cat.raidboss == 1
    and st.cat.unknown == 1, "category counts: " + str(dict(st.cat)))
 ok(c, st.players["Forgot Shards"] == 1 and st.mobs["Riverpaw Gnoll"] == 2 and st.mobs["Edwin VanCleef"] == 1, "name counts")
 
