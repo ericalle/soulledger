@@ -230,6 +230,7 @@ ok(c, c.rec("Item-1-0-HOG").cat == "elite", "a low level elite stays blue")
 # no cast at all: unknown, never guessed
 c.advance(30); c.put(0, 9, "Item-1-0-U")
 ok(c, c.rec("Item-1-0-U").cat == "unknown" and "something unseen" in c.tip("Item-1-0-U"), "shard with no cast stays unknown")
+ok(c, c.G.tipTitle == "Soul Shard" and c.G.tipTitleColor is None, "an unknown shard's title is left alone")
 
 # dungeon elite: name hidden, the whisper names it and is hidden from chat
 c.advance(20); c.lua.execute("instance = { kind = 'party', name = 'The Deadmines' }; combat = true")
@@ -252,12 +253,15 @@ c.ns.Slash("whisper off"); c.advance(20)
 c.target("Goblin Woodcarver", level=18, cls="elite", hidden=True); c.drain(); c.advance(3); c.stop(); c.put(1, 3, "Item-1-0-D3")
 t = c.tip("Item-1-0-D3")
 ok(c, c.rec("Item-1-0-D3").n is None and t.startswith("Soul Shard || ") and "Soul of a dungeon creature" in t, "unnamed keeps the stock title: " + t)
+ok(c, c.G.tipTitleColor is not None and abs(c.G.tipTitleColor[1] - 0xa3 / 255) < 0.01, "unnamed dungeon elite title is colored purple")
 c.lua.execute("combat = false; meter = { { name = 'Goblin Woodcarver' } }"); c.fire("PLAYER_REGEN_ENABLED"); c.advance(2)
 ok(c, "Soul of Goblin Woodcarver" in c.tip("Item-1-0-D3"), "meter names a single kind: " + c.tip("Item-1-0-D3"))
 c.lua.execute("combat = true"); c.fire("PLAYER_REGEN_DISABLED")
 c.target("Defias Wizard", level=18, cls="elite", hidden=True); c.drain(); c.advance(3); c.stop(); c.put(1, 4, "Item-1-0-D4")
 c.lua.execute("combat = false; meter = { { name = 'Defias Wizard' }, { name = 'Defias Evoker' } }"); c.fire("PLAYER_REGEN_ENABLED"); c.advance(2)
-ok(c, "one of: Defias Wizard, Defias Evoker" in c.tip("Item-1-0-D4"), "ambiguous pull: " + c.tip("Item-1-0-D4"))
+t = c.tip("Item-1-0-D4")
+ok(c, "one of: Defias Wizard, Defias Evoker" in t, "ambiguous pull: " + t)
+ok(c, t.startswith("Soul Shard || ") and abs(c.G.tipTitleColor[1] - 0xa3 / 255) < 0.01, "a 'one of' shard stays Soul Shard, in its category color")
 c.ns.Slash("whisper on")
 
 # boss: chat is locked so nothing is whispered; the encounter gives the name; orange

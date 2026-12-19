@@ -66,7 +66,7 @@ You should end up with `Interface\AddOns\SoulLedger\SoulLedger.toc`.
 | `/shards used [n]` | The last souls you spent |
 | `/shards keep [n]` | Mark the shard under your mouse (or number n from the list) as a keeper, or unmark it |
 | `/shards icons on\|off` | Colored borders on shard icons |
-| `/shards title on\|off` | Rename named shards to "Soul of ..." in their tooltip |
+| `/shards title on\|off` | Rename and color a shard's name in its tooltip |
 | `/shards announce on\|off` | Chat lines when a soul is captured or spent |
 | `/shards whisper on\|off` | The hidden whisper that names dungeon souls |
 | `/shards stats` | Souls captured and spent |

@@ -1,5 +1,5 @@
 local ADDON_NAME, ns = ...
-ns.VERSION = "0.1.1"
+ns.VERSION = "0.1.2"
 
 -- SoulLedger: remembers whose soul is in each Soul Shard.
 --
@@ -780,14 +780,18 @@ local function AddToTooltip(tooltip, data)
         local c = ns.Cat(rec)
         -- A shard with a name on record is renamed in its own tooltip: "Soul Shard" becomes "Soul of X"
         -- in the category color. Only the tooltip changes; the item is still a Soul Shard everywhere else.
+        -- A shard with no name yet (a dungeon creature still unnamed, or "one of" several) keeps the
+        -- name "Soul Shard" but takes its category color, since the kind of soul is known.
         local titled = false
-        if db.title and rec and rec.n and not rec.before then
+        if db.title and rec and not rec.before and (rec.n or ns.CatKey(rec) ~= "unknown") then
             local name = tooltip.GetName and tooltip:GetName()
             local line = tooltip.TextLeft1 or (name and _G[name .. "TextLeft1"])
             if line and line.SetText and line.SetTextColor then
-                line:SetText(ns.Title(rec))
                 line:SetTextColor(c.r, c.g, c.b)
-                titled = true
+                if rec.n then
+                    line:SetText(ns.Title(rec))
+                    titled = true
+                end
             end
         end
         tooltip:AddLine(" ")
@@ -868,7 +872,7 @@ local SWITCHES = {
     announce = "Chat lines for captured and spent souls are ",
     icons = "Colored borders on shard icons are ",
     whisper = "Asking for hidden names by a whisper to yourself is ",
-    title = "Renaming named shards to \"Soul of ...\" in their tooltip is ",
+    title = "Renaming and coloring a shard's name in its tooltip is ",
 }
 
 local function Slash(msg)

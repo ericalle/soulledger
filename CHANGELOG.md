@@ -1,5 +1,9 @@
 # SoulLedger changelog
 
+## 0.1.2
+- A shard whose soul has no name yet (a dungeon creature still unnamed, or "one of" several) keeps the name
+  "Soul Shard" in its tooltip but takes the color of its category. Unknown shards are left as they are.
+
 ## 0.1.1
 - A shard with a name on record is renamed in its tooltip: "Soul Shard" becomes "Soul of X" in the color of
   its category, and the extra line that repeated the name is gone. Shards without a name keep the stock title.

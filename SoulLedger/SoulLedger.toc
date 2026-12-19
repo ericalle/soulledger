@@ -2,7 +2,7 @@
 ## Title: SoulLedger
 ## Notes: Remembers whose soul is in each Soul Shard, color coded by where it came from.
 ## Author: Eric Allen
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariablesPerCharacter: SoulLedgerDB
 ## X-Website: https://github.com/ericalle/soulledger
 ## OptionalDeps: Bagnon, BagBrother
